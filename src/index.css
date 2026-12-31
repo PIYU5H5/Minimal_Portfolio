@@ -1,0 +1,417 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/*
+  Adaptive Day (Warm Rice Paper) & Dusk/Evening (Warm Charcoal + Lantern Amber)
+  Uses CSS color-scheme + light-dark() synced to <meta name="color-scheme">.
+  Never uses harsh pure #000000 or glaring #FFFFFF.
+*/
+:root {
+  color-scheme: light dark;
+
+  --bg-light: #f7f4ee;
+  --bg-dark: #211e1b;
+
+  --surface-light: #fdfbf8;
+  --surface-dark: #292521;
+
+  --surface-glass-light: rgba(253, 251, 248, 0.86);
+  --surface-glass-dark: rgba(41, 37, 33, 0.86);
+
+  --sand-light: #eee8de;
+  --sand-dark: #332d27;
+
+  --sand-hover-light: #e4dccf;
+  --sand-hover-dark: #3e3730;
+
+  --ink-light: #26231f;
+  --ink-dark: #ede6da;
+
+  --muted-light: #645d54;
+  --muted-dark: #a99f92;
+
+  --border-light: rgba(44, 38, 30, 0.085);
+  --border-dark: rgba(237, 230, 218, 0.1);
+
+  --border-strong-light: rgba(44, 38, 30, 0.18);
+  --border-strong-dark: rgba(228, 174, 107, 0.34);
+
+  --clay-light: #c16a47;
+  --clay-dark: #d9825e;
+
+  --sage-light: #4b735b;
+  --sage-dark: #7bae8f;
+
+  --slate-light: #4f6878;
+  --slate-dark: #8aa6b8;
+
+  --amber-light: #b78340;
+  --amber-dark: #e4ae6b;
+
+  --btn-bg-light: #26231f;
+  --btn-bg-dark: #e4ae6b;
+
+  --btn-ink-light: #f7f4ee;
+  --btn-ink-dark: #211e1b;
+
+  --shadow-light: 0 12px 34px rgba(44, 38, 30, 0.04);
+  --shadow-dark: 0 14px 38px rgba(10, 8, 6, 0.34);
+
+  /* Fallbacks for older browsers without light-dark() */
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-glass: var(--surface-glass-light);
+  --sand: var(--sand-light);
+  --sand-hover: var(--sand-hover-light);
+  --ink: var(--ink-light);
+  --muted: var(--muted-light);
+  --border: var(--border-light);
+  --border-strong: var(--border-strong-light);
+  --clay: var(--clay-light);
+  --sage: var(--sage-light);
+  --slate: var(--slate-light);
+  --amber: var(--amber-light);
+  --btn-bg: var(--btn-bg-light);
+  --btn-ink: var(--btn-ink-light);
+  --shadow-calm: var(--shadow-light);
+
+  @media (prefers-color-scheme: dark) {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-glass: var(--surface-glass-dark);
+    --sand: var(--sand-dark);
+    --sand-hover: var(--sand-hover-dark);
+    --ink: var(--ink-dark);
+    --muted: var(--muted-dark);
+    --border: var(--border-dark);
+    --border-strong: var(--border-strong-dark);
+    --clay: var(--clay-dark);
+    --sage: var(--sage-dark);
+    --slate: var(--slate-dark);
+    --amber: var(--amber-dark);
+    --btn-bg: var(--btn-bg-dark);
+    --btn-ink: var(--btn-ink-dark);
+    --shadow-calm: var(--shadow-dark);
+  }
+
+  /* Sync CSS color-scheme property with <meta name="color-scheme"> override */
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --bg: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-glass: light-dark(var(--surface-glass-light), var(--surface-glass-dark));
+    --sand: light-dark(var(--sand-light), var(--sand-dark));
+    --sand-hover: light-dark(var(--sand-hover-light), var(--sand-hover-dark));
+    --ink: light-dark(var(--ink-light), var(--ink-dark));
+    --muted: light-dark(var(--muted-light), var(--muted-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --clay: light-dark(var(--clay-light), var(--clay-dark));
+    --sage: light-dark(var(--sage-light), var(--sage-dark));
+    --slate: light-dark(var(--slate-light), var(--slate-dark));
+    --amber: light-dark(var(--amber-light), var(--amber-dark));
+    --btn-bg: light-dark(var(--btn-bg-light), var(--btn-bg-dark));
+    --btn-ink: light-dark(var(--btn-ink-light), var(--btn-ink-dark));
+    --shadow-calm: light-dark(var(--shadow-light), var(--shadow-dark));
+  }
+
+  accent-color: var(--amber);
+  scrollbar-color: var(--muted) var(--bg);
+}
+
+/* Smooth theme cross-fade on structural surfaces (never on scrollbar-color!) */
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--ink);
+    overflow-x: clip;
+    transition:
+      background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  p {
+    line-height: 1.66;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Soft analog rice-paper / warm-felt grain overlay */
+.paper-grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+}
+
+/* Subtle lantern ambient glow behind the hero in dusk mode */
+.dusk-lantern-glow {
+  pointer-events: none;
+  position: fixed;
+  top: -12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 900px);
+  height: 520px;
+  z-index: 0;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(228, 174, 107, 0.13) 0%,
+    rgba(193, 106, 71, 0.06) 40%,
+    transparent 74%
+  );
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) .dusk-lantern-glow {
+  opacity: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .dusk-lantern-glow {
+    opacity: 1;
+  }
+}
+
+/* Theme-aware warm alabaster / charcoal card surface */
+.surface-calm {
+  background-color: var(--surface-glass);
+  border-color: var(--border);
+  box-shadow: var(--shadow-calm);
+  transition:
+    background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.surface-solid {
+  background-color: var(--surface);
+  border-color: var(--border);
+  color: var(--ink);
+  transition:
+    background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease;
+}
+
+.btn-primary {
+  background-color: var(--btn-bg);
+  color: var(--btn-ink);
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.2s ease,
+    filter 0.2s ease;
+}
+.btn-primary:hover {
+  filter: brightness(1.07);
+}
+
+/* Smooth scroll-driven rendering performance for below-the-fold chapters */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
+}
+
+/* Native CSS Scroll-Driven progress bar (off main thread where supported) */
+.scroll-progress-native {
+  transform-origin: 0% 50%;
+  transform: scaleX(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes grow-reading-progress {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .scroll-progress-native {
+      animation: grow-reading-progress auto linear;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/* Lenis smooth scroll integration */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* Subtle pulsing availability dot — honors prefers-reduced-motion */
+@media (prefers-reduced-motion: no-preference) {
+  .status-pulse {
+    animation: gentle-pulse 2.8s ease-in-out infinite;
+  }
+}
+@keyframes gentle-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(0.84);
+  }
+}
+
+/* Native <dialog> modal scroll containment (no body overflow-hidden jump!) */
+dialog.studio-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: min(94vw, var(--dialog-max-w, 42rem));
+  width: 100%;
+  max-height: 90dvh;
+  overflow: visible;
+  color: var(--ink);
+}
+
+dialog.studio-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.studio-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(20, 17, 14, 0.48);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.studio-dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      overlay 0.24s allow-discrete,
+      display 0.24s allow-discrete;
+  }
+  dialog.studio-dialog[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    dialog.studio-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* Accessible form validation after interaction (:user-invalid / :user-valid) */
+.form-control {
+  font: inherit;
+  font-size: max(1rem, 0.9375rem);
+  background-color: var(--bg);
+  color: var(--ink);
+  border-color: var(--border-strong);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.form-control::placeholder {
+  color: var(--muted);
+  opacity: 0.72;
+}
+
+.form-control:is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--clay);
+  background-color: color-mix(in srgb, var(--clay) 10%, var(--bg));
+}
+
+.form-control:is(:user-valid, .user-valid-fallback) {
+  border-color: color-mix(in srgb, var(--sage) 70%, transparent);
+}
+
+.field-error {
+  display: none;
+  color: var(--clay);
+  font-size: 0.78rem;
+  margin-top: 0.3rem;
+}
+
+.form-control:is(:user-invalid, .user-invalid-fallback) + .field-error {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Canonical visually-hidden utility (keeps text readable by screen readers) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Skip link */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 120;
+  padding: 0.6rem 1rem;
+  border-radius: 9999px;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
