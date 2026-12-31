@@ -337,10 +337,10 @@ export function ContactModal({
                       type="button"
                       aria-pressed={active}
                       onClick={() => onTopicChange(item)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs border transition-colors cursor-pointer ${
+                      className={`relative px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors select-none active:scale-[0.97] cursor-pointer ${
                         active
                           ? 'btn-primary border-transparent'
-                          : 'bg-[var(--bg)] text-[var(--muted)] border-[var(--border)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]'
+                          : 'bg-[var(--bg)] text-[var(--muted)] border-[var(--border-strong)] hover:bg-[var(--sand)] hover:text-[var(--ink)]'
                       }`}
                     >
                       {item}
@@ -361,10 +361,10 @@ export function ContactModal({
                       type="button"
                       aria-pressed={active}
                       onClick={() => setTimeline(item)}
-                      className={`px-3 py-1 rounded-full text-xs border transition-colors cursor-pointer ${
+                      className={`relative px-3 py-1 rounded-full text-xs font-medium border transition-colors select-none active:scale-[0.97] cursor-pointer ${
                         active
-                          ? 'bg-[var(--sage)] text-[#211E1B] border-transparent font-medium'
-                          : 'bg-[var(--bg)] text-[var(--muted)] border-[var(--border)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]'
+                          ? 'bg-[var(--sage)] text-[#211E1B] border-transparent'
+                          : 'bg-[var(--bg)] text-[var(--muted)] border-[var(--border-strong)] hover:bg-[var(--sand)] hover:text-[var(--ink)]'
                       }`}
                     >
                       {item}

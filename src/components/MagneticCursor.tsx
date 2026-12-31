@@ -3,8 +3,8 @@ import { motion, useMotionValue, useSpring } from 'framer-motion';
 
 const INTERACTIVE_SELECTOR = 'button:not(:disabled), a[href], [role="tab"], [role="button"]';
 
-const POS_SPRING = { stiffness: 420, damping: 32, mass: 0.45 };
-const SIZE_SPRING = { stiffness: 380, damping: 30, mass: 0.55 };
+const POS_SPRING = { stiffness: 560, damping: 38, mass: 0.4 };
+const SIZE_SPRING = { stiffness: 560, damping: 38, mass: 0.4 };
 
 function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
   const x = useMotionValue(-100);
@@ -113,8 +113,8 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
         if (direct && (!activeModal || activeModal.contains(direct))) return direct;
       }
 
-      // 2. Proximity magnetic pull within a gentle 20px halo around compact buttons/links
-      const pad = 20;
+      // 2. Proximity magnetic pull (tight inside modals so adjacent pills never fight)
+      const pad = activeModal ? 4 : 20;
       const candidates = scopeRoot.querySelectorAll<HTMLElement>(INTERACTIVE_SELECTOR);
       let closest: HTMLElement | null = null;
       let bestDist = pad;
@@ -176,17 +176,17 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
       const parsedRadius = parseFloat(computed.borderTopLeftRadius) || 12;
       const clampedRadius = Math.min(parsedRadius, Math.min(rect.width, rect.height) / 2);
 
-      // Center snugly over the button with subtle magnetic follow
-      const cx = rect.left + rect.width / 2 + (px - (rect.left + rect.width / 2)) * 0.06;
-      const cy = rect.top + rect.height / 2 + (py - (rect.top + rect.height / 2)) * 0.08;
+      // Center exactly over the button so borders stay pixel-aligned
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
 
       x.set(cx);
       y.set(cy);
-      width.set(rect.width + 2);
-      height.set(rect.height + 2);
-      radius.set(clampedRadius + 1);
-      bgOpacity.set(isDarkRef.current ? 0.22 : 0.17);
-      borderOpacity.set(isDarkRef.current ? 0.68 : 0.48);
+      width.set(rect.width);
+      height.set(rect.height);
+      radius.set(clampedRadius);
+      bgOpacity.set(isDarkRef.current ? 0.18 : 0.14);
+      borderOpacity.set(isDarkRef.current ? 0.72 : 0.52);
     };
 
     const snapFree = (px: number, py: number) => {
@@ -207,6 +207,10 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
       if (e.pointerType !== 'mouse') return;
       lastX = e.clientX;
       lastY = e.clientY;
+
+      if (activeElRef.current && !activeElRef.current.isConnected) {
+        clearActiveTarget();
+      }
 
       // Yield cleanly to native I-beam cursor inside text fields & pond canvas
       const targetEl = e.target instanceof Element ? e.target : null;
@@ -308,6 +312,7 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
         scale: sScale,
         x: '-50%',
         y: '-50%',
+        pointerEvents: 'none',
       }}
       className="magnetic-cursor-layer pointer-events-none will-change-[left,top,width,height,transform]"
     >
