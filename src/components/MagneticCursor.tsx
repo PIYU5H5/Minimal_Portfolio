@@ -27,6 +27,7 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
   const sBorderOpacity = useSpring(borderOpacity, { stiffness: 300, damping: 28 });
   const sScale = useSpring(scale, { stiffness: 460, damping: 26 });
 
+  const cursorRef = useRef<HTMLDivElement | null>(null);
   const activeElRef = useRef<HTMLElement | null>(null);
   const isPressedRef = useRef(false);
   const isTextInputRef = useRef(false);
@@ -41,7 +42,51 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!canHover || prefersReduced) return;
 
-    document.documentElement.classList.add('has-custom-cursor');
+    const root = document.documentElement;
+    const cursorEl = cursorRef.current;
+    root.classList.add('has-custom-cursor');
+
+    const supportsPopover =
+      Boolean(cursorEl) &&
+      typeof HTMLElement !== 'undefined' &&
+      'showPopover' in HTMLElement.prototype;
+
+    // Promote cursor into the browser top layer so it renders above native <dialog> modals
+    const promoteToTopLayer = () => {
+      if (!supportsPopover || !cursorEl) return;
+      try {
+        if (cursorEl.matches(':popover-open')) {
+          cursorEl.hidePopover();
+        }
+        cursorEl.showPopover();
+        root.classList.add('cursor-top-layer');
+      } catch {
+        root.classList.remove('cursor-top-layer');
+      }
+    };
+
+    promoteToTopLayer();
+
+    // Re-promote after any <dialog> opens so top-layer LIFO order keeps cursor on top
+    const dialogObserver = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (
+          mutation.type === 'attributes' &&
+          mutation.attributeName === 'open' &&
+          mutation.target instanceof HTMLDialogElement &&
+          mutation.target.open
+        ) {
+          promoteToTopLayer();
+          break;
+        }
+      }
+    });
+
+    dialogObserver.observe(root, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open'],
+    });
 
     const clearActiveTarget = () => {
       if (activeElRef.current) {
@@ -50,16 +95,24 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
       }
     };
 
+    const getActiveModal = () => {
+      const openDialogs = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
+      return openDialogs.length > 0 ? openDialogs[openDialogs.length - 1] : null;
+    };
+
     const findNearTarget = (px: number, py: number, rawTarget: EventTarget | null): HTMLElement | null => {
-      // 1. Direct hover always wins
+      const activeModal = getActiveModal();
+      const scopeRoot: ParentNode = activeModal ?? document;
+
+      // 1. Direct hover always wins (scoped to active modal when one is open)
       if (rawTarget instanceof Element) {
         const direct = rawTarget.closest<HTMLElement>(INTERACTIVE_SELECTOR);
-        if (direct) return direct;
+        if (direct && (!activeModal || activeModal.contains(direct))) return direct;
       }
 
       // 2. Proximity magnetic pull within a gentle 20px halo around compact buttons/links
       const pad = 20;
-      const candidates = document.querySelectorAll<HTMLElement>(INTERACTIVE_SELECTOR);
+      const candidates = scopeRoot.querySelectorAll<HTMLElement>(INTERACTIVE_SELECTOR);
       let closest: HTMLElement | null = null;
       let bestDist = pad;
 
@@ -208,7 +261,17 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
     document.addEventListener('pointerleave', onPointerLeave);
 
     return () => {
-      document.documentElement.classList.remove('has-custom-cursor');
+      dialogObserver.disconnect();
+      root.classList.remove('has-custom-cursor', 'cursor-top-layer');
+      if (supportsPopover && cursorEl) {
+        try {
+          if (cursorEl.matches(':popover-open')) {
+            cursorEl.hidePopover();
+          }
+        } catch {
+          // Ignore if already detached
+        }
+      }
       clearActiveTarget();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
@@ -224,7 +287,9 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
 
   return (
     <motion.div
+      ref={cursorRef}
       aria-hidden="true"
+      {...({ popover: 'manual' } as Record<string, string>)}
       style={{
         left: sx,
         top: sy,
@@ -236,7 +301,7 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
         x: '-50%',
         y: '-50%',
       }}
-      className="pointer-events-none fixed z-[200] will-change-[left,top,width,height,transform]"
+      className="magnetic-cursor-layer pointer-events-none will-change-[left,top,width,height,transform]"
     >
       <motion.div
         style={{

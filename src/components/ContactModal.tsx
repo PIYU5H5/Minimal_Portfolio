@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, Check, Loader2, Mail, Send } from 'lucide-react';
+import { AlertCircle, Check, Copy, Loader2, Mail, Send } from 'lucide-react';
 import { OWNER_EMAIL } from '../data/portfolio';
 import { SPRINGS } from '../lib/motion';
 import { SmoothModal } from './SmoothModal';
@@ -46,14 +46,17 @@ export function ContactModal({
   const [errorMessage, setErrorMessage] = useState('');
   const [errorCode, setErrorCode] = useState('');
   const [liveStatus, setLiveStatus] = useState('');
+  const [copiedFallback, setCopiedFallback] = useState(false);
 
+  // Clear previous delivery errors only when the modal re-opens (never when entering 'error' while open)
   useEffect(() => {
-    if (open && submitState === 'error') {
-      setSubmitState('idle');
+    if (open) {
+      setSubmitState((prev) => (prev === 'error' ? 'idle' : prev));
       setErrorMessage('');
       setErrorCode('');
+      setCopiedFallback(false);
     }
-  }, [open, submitState]);
+  }, [open]);
 
   useEffect(() => {
     if (!open || submitState === 'sent') return;
@@ -79,9 +82,9 @@ export function ContactModal({
       if (el.name === 'company') return;
 
       const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
-      const invalid = supportsUserInvalid
-        ? el.matches(':user-invalid')
-        : el.classList.contains('user-invalid-fallback');
+      const invalid =
+        el.classList.contains('user-invalid-fallback') ||
+        (supportsUserInvalid && el.matches(':user-invalid'));
 
       if (invalid) {
         el.setAttribute('aria-invalid', 'true');
@@ -120,12 +123,10 @@ export function ContactModal({
 
     const onInput = (e: Event) => {
       const t = e.target;
-      if (!CSS.supports('selector(:user-invalid)')) {
-        if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) {
-          if (t.classList.contains('user-invalid-fallback')) {
-            t.classList.toggle('user-invalid-fallback', !t.validity.valid);
-            t.classList.toggle('user-valid-fallback', t.validity.valid);
-          }
+      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) {
+        if (t.classList.contains('user-invalid-fallback')) {
+          t.classList.toggle('user-invalid-fallback', !t.validity.valid);
+          t.classList.toggle('user-valid-fallback', t.validity.valid);
         }
       }
       syncAria(t, false);
@@ -145,17 +146,42 @@ export function ContactModal({
     };
   }, [open, submitState]);
 
+  const plainMessageBody = `Hi Piyush,\n\nName: ${name.trim()}\nEmail: ${email.trim()}\nProject: ${topic}\nTimeline: ${timeline}\n\nMessage:\n${message.trim()}`;
+
   const mailtoHref = `mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(
-    `${topic} (${timeline}) — from ${name || 'Potential Client'}`
-  )}&body=${encodeURIComponent(
-    `Hi Piyush,\n\nName: ${name}\nEmail: ${email}\nProject: ${topic}\nTimeline: ${timeline}\n\nMessage:\n${message}`
-  )}`;
+    `${topic} (${timeline}) — from ${name.trim() || 'Potential Client'}`
+  )}&body=${encodeURIComponent(plainMessageBody)}`;
+
+  const handleCopyFallbackMessage = () => {
+    navigator.clipboard?.writeText(`To: ${OWNER_EMAIL}\nSubject: ${topic} (${timeline})\n\n${plainMessageBody}`);
+    setCopiedFallback(true);
+    onNotify?.('Message copied to clipboard');
+    setTimeout(() => setCopiedFallback(false), 2200);
+  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
 
     if (!form.checkValidity()) {
+      const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        'input:not([name="company"]), textarea'
+      );
+      fields.forEach((field) => {
+        if (!field.validity.valid) {
+          field.classList.add('user-invalid-fallback');
+          field.classList.remove('user-valid-fallback');
+          field.setAttribute('aria-invalid', 'true');
+          const errorId = field.dataset.error;
+          if (errorId) {
+            const baseIds = (field.getAttribute('aria-describedby') || '')
+              .split(/\s+/)
+              .filter((id) => id && id !== errorId);
+            baseIds.push(errorId);
+            field.setAttribute('aria-describedby', baseIds.join(' '));
+          }
+        }
+      });
       const firstInvalid = form.querySelector<HTMLElement>(':invalid');
       firstInvalid?.focus();
       setLiveStatus('Please fix the highlighted fields before sending.');
@@ -165,6 +191,7 @@ export function ContactModal({
     setSubmitState('submitting');
     setErrorMessage('');
     setErrorCode('');
+    setCopiedFallback(false);
     setLiveStatus('Sending your message...');
 
     try {
@@ -188,10 +215,18 @@ export function ContactModal({
       };
 
       if (!response.ok || !data.ok) {
+        const code =
+          data.code ||
+          (response.status === 404 || response.status === 405
+            ? 'API_UNAVAILABLE'
+            : 'SEND_FAILED');
         setSubmitState('error');
-        setErrorCode(data.code || 'SEND_FAILED');
+        setErrorCode(code);
         setErrorMessage(
-          data.error || 'Could not deliver your message right now. Please email directly below.'
+          data.error ||
+            (code === 'API_UNAVAILABLE'
+              ? 'Direct mail service is not connected on this host yet. Send your note via your email app or copy it below.'
+              : 'Could not deliver your message right now. Please send it directly via your email app below.')
         );
         setLiveStatus(data.error || 'Message delivery failed.');
         return;
@@ -204,7 +239,7 @@ export function ContactModal({
       setSubmitState('error');
       setErrorCode('NETWORK_ERROR');
       setErrorMessage(
-        'The mail server is currently unreachable. You can send this directly via your email app below.'
+        'The mail server is currently unreachable. You can send this directly via your email app or copy it below.'
       );
       setLiveStatus('Mail server unreachable.');
     }
@@ -418,21 +453,36 @@ export function ContactModal({
             {submitState === 'error' && (
               <div
                 role="alert"
-                className="p-3.5 rounded-2xl bg-[var(--clay)]/12 border border-[var(--clay)]/30 text-xs text-[var(--ink)] space-y-2"
+                className="p-3.5 rounded-2xl bg-[var(--clay)]/12 border border-[var(--clay)]/30 text-xs text-[var(--ink)] space-y-2.5"
               >
                 <div className="flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[var(--clay)]" aria-hidden="true" />
-                  <span>{errorMessage}</span>
+                  <span className="leading-relaxed">{errorMessage}</span>
                 </div>
-                {(errorCode === 'SMTP_NOT_CONFIGURED' ||
-                  errorCode === 'NETWORK_ERROR' ||
-                  errorCode === 'SMTP_SEND_FAILED') && (
-                  <a
-                    href={mailtoHref}
-                    className="inline-flex items-center gap-1.5 font-medium underline underline-offset-2 text-[var(--amber)]"
-                  >
-                    <Mail className="w-3.5 h-3.5" aria-hidden="true" /> Send directly via email app
-                  </a>
+                {errorCode !== 'VALIDATION_ERROR' && (
+                  <div className="flex flex-wrap items-center gap-3 pl-6">
+                    <a
+                      href={mailtoHref}
+                      className="inline-flex items-center gap-1.5 font-medium underline underline-offset-2 text-[var(--amber)]"
+                    >
+                      <Mail className="w-3.5 h-3.5" aria-hidden="true" /> Send directly via email app
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleCopyFallbackMessage}
+                      className="inline-flex items-center gap-1.5 font-medium text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+                    >
+                      {copiedFallback ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[var(--sage)]" aria-hidden="true" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" /> Copy message
+                        </>
+                      )}
+                    </button>
+                  </div>
                 )}
               </div>
             )}

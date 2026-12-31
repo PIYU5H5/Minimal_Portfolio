@@ -315,6 +315,26 @@ html.lenis body {
 }
 
 /* Custom smooth magnetic cursor (fine-pointer desktops only) */
+.magnetic-cursor-layer,
+.magnetic-cursor-layer:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  z-index: 200;
+}
+
+.magnetic-cursor-layer::backdrop {
+  display: none;
+  pointer-events: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
   html.has-custom-cursor,
   html.has-custom-cursor body,
@@ -329,6 +349,25 @@ html.lenis body {
   html.has-custom-cursor input:not([type='range']):not([type='button']):not([type='submit']),
   html.has-custom-cursor textarea,
   html.has-custom-cursor select {
+    cursor: text !important;
+  }
+
+  /* Fallback: restore native cursor inside <dialog> if top-layer popover isn't active */
+  html.has-custom-cursor:not(.cursor-top-layer):has(dialog[open]),
+  html.has-custom-cursor:not(.cursor-top-layer):has(dialog[open]) dialog[open],
+  html.has-custom-cursor:not(.cursor-top-layer):has(dialog[open]) dialog[open] * {
+    cursor: auto !important;
+  }
+
+  html.has-custom-cursor:not(.cursor-top-layer):has(dialog[open])
+    dialog[open]
+    :is(a, button, [role='tab'], [role='button']) {
+    cursor: pointer !important;
+  }
+
+  html.has-custom-cursor:not(.cursor-top-layer):has(dialog[open])
+    dialog[open]
+    :is(input:not([type='range']):not([type='button']):not([type='submit']), textarea, select) {
     cursor: text !important;
   }
 }
