@@ -86,6 +86,76 @@ function getClientIp(req: VercelRequest): string {
   return req.socket?.remoteAddress || 'unknown';
 }
 
+function cleanEnv(value: string | undefined): string {
+  if (!value) return '';
+  let trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    trimmed = trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function resolveSmtpConfig() {
+  const host = cleanEnv(process.env.SMTP_HOST);
+  const port = Number(cleanEnv(process.env.SMTP_PORT)) || 465;
+  const rawSecure = cleanEnv(process.env.SMTP_SECURE).toLowerCase();
+  // Prevent the classic port/TLS mismatch (465 requires implicit TLS; 587 uses STARTTLS)
+  const secure =
+    port === 465 ? true : port === 587 ? false : rawSecure ? rawSecure === 'true' : false;
+  const user = cleanEnv(process.env.SMTP_USER);
+  let pass = cleanEnv(process.env.SMTP_PASS);
+  if (host.toLowerCase().includes('gmail.com') || host.toLowerCase().includes('googlemail.com')) {
+    pass = pass.replaceAll(/\s+/g, '');
+  }
+  const rawFrom = cleanEnv(process.env.SMTP_FROM);
+  const fromLooksValid = Boolean(rawFrom && rawFrom.includes('@') && !rawFrom.includes('your-email@'));
+  const from = fromLooksValid ? rawFrom : user;
+  const to = cleanEnv(process.env.CONTACT_TO_EMAIL) || 'piyushjadhavyt@gmail.com';
+  const sendAutoReply = cleanEnv(process.env.SEND_AUTO_REPLY).toLowerCase() === 'true';
+
+  return { host, port, secure, user, pass, from, to, sendAutoReply };
+}
+
+function formatSafeSmtpError(err: unknown, host: string, port: number): { error: string; reason: string } {
+  const e = err as { code?: string; responseCode?: number; command?: string } | null;
+  const code = e?.code || '';
+  const responseCode = e?.responseCode;
+
+  if (code === 'EAUTH' || responseCode === 535 || responseCode === 534) {
+    return {
+      reason: code || `SMTP_${responseCode}`,
+      error:
+        'SMTP authentication failed. Check SMTP_USER and SMTP_PASS (for Gmail, use a 16-character App Password, not your normal password).',
+    };
+  }
+  if (code === 'EENVELOPE' || responseCode === 550 || responseCode === 553 || responseCode === 501) {
+    return {
+      reason: code || `SMTP_${responseCode}`,
+      error:
+        'SMTP rejected the sender or recipient address. Check SMTP_FROM and CONTACT_TO_EMAIL.',
+    };
+  }
+  if (code === 'EPROTO' || code === 'ESOCKET') {
+    return {
+      reason: code,
+      error: `SMTP TLS/connection error on ${host}:${port}. Use port 465 with SMTP_SECURE=true, or port 587 with SMTP_SECURE=false.`,
+    };
+  }
+  if (code === 'ETIMEDOUT' || code === 'ECONNECTION' || code === 'ENOTFOUND' || code === 'ECONNREFUSED') {
+    return {
+      reason: code,
+      error: `Could not reach SMTP server (${host}:${port}). Check SMTP_HOST and SMTP_PORT.`,
+    };
+  }
+  return {
+    reason: code || (responseCode ? `SMTP_${responseCode}` : 'UNKNOWN'),
+    error: `Could not deliver your message right now (${code || responseCode || 'SMTP error'}). Please try again or email directly.`,
+  };
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') {
     res.setHeader('Allow', 'POST, OPTIONS');
@@ -149,18 +219,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  const smtpHost = process.env.SMTP_HOST?.trim() || '';
-  const smtpPort = Number(process.env.SMTP_PORT) || 465;
-  const smtpSecure = process.env.SMTP_SECURE
-    ? process.env.SMTP_SECURE === 'true'
-    : smtpPort === 465;
-  const smtpUser = process.env.SMTP_USER?.trim() || '';
-  const smtpPass = process.env.SMTP_PASS?.trim() || '';
-  const smtpFrom = process.env.SMTP_FROM?.trim() || smtpUser;
-  const contactToEmail = process.env.CONTACT_TO_EMAIL?.trim() || 'piyushjadhavyt@gmail.com';
-  const sendAutoReply = process.env.SEND_AUTO_REPLY === 'true';
+  const smtp = resolveSmtpConfig();
 
-  if (!smtpHost || !smtpUser || !smtpPass) {
+  if (!smtp.host || !smtp.user || !smtp.pass) {
     sendJson(res, 503, {
       ok: false,
       code: 'SMTP_NOT_CONFIGURED',
@@ -171,12 +232,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const transporter = nodemailer.createTransport({
-    host: smtpHost,
-    port: smtpPort,
-    secure: smtpSecure,
+    host: smtp.host,
+    port: smtp.port,
+    secure: smtp.secure,
     auth: {
-      user: smtpUser,
-      pass: smtpPass,
+      user: smtp.user,
+      pass: smtp.pass,
     },
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
@@ -201,19 +262,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const ownerEmail = buildOwnerEmail(payload);
     await transporter.sendMail({
-      from: smtpFrom,
-      to: contactToEmail,
-      replyTo: `"${payload.name.replaceAll('"', '')}" <${payload.email}>`,
+      from: smtp.from,
+      to: smtp.to,
+      replyTo: { name: payload.name, address: payload.email },
       subject: ownerEmail.subject,
       text: ownerEmail.text,
       html: ownerEmail.html,
     });
 
-    if (sendAutoReply) {
+    if (smtp.sendAutoReply) {
       const replyEmail = buildAutoReplyEmail(payload);
       try {
         await transporter.sendMail({
-          from: smtpFrom,
+          from: smtp.from,
           to: payload.email,
           subject: replyEmail.subject,
           text: replyEmail.text,
@@ -229,11 +290,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       message: 'Message delivered successfully.',
     });
   } catch (err) {
-    console.error('[smtp] Failed to send contact email:', err);
+    const safeErr = formatSafeSmtpError(err, smtp.host, smtp.port);
+    console.error('[smtp] Failed to send contact email:', safeErr.reason, err);
     sendJson(res, 502, {
       ok: false,
       code: 'SMTP_SEND_FAILED',
-      error: 'Could not deliver your message right now. Please try again or email directly.',
+      reason: safeErr.reason,
+      error: safeErr.error,
     });
   }
 }

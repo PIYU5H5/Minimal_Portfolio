@@ -5,15 +5,40 @@ interface VercelResponse extends ServerResponse {
   json?: (data: unknown) => void;
 }
 
+function cleanEnv(value: string | undefined): string {
+  if (!value) return '';
+  let trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    trimmed = trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 export default function handler(_req: IncomingMessage, res: VercelResponse) {
-  const smtpHost = process.env.SMTP_HOST?.trim() || '';
-  const smtpUser = process.env.SMTP_USER?.trim() || '';
-  const smtpPass = process.env.SMTP_PASS?.trim() || '';
+  const smtpHost = cleanEnv(process.env.SMTP_HOST);
+  const smtpPort = Number(cleanEnv(process.env.SMTP_PORT)) || 465;
+  const rawSecure = cleanEnv(process.env.SMTP_SECURE).toLowerCase();
+  const smtpSecure =
+    smtpPort === 465 ? true : smtpPort === 587 ? false : rawSecure ? rawSecure === 'true' : false;
+  const smtpUser = cleanEnv(process.env.SMTP_USER);
+  const smtpPass = cleanEnv(process.env.SMTP_PASS);
+  const smtpFrom = cleanEnv(process.env.SMTP_FROM);
   const smtpConfigured = Boolean(smtpHost && smtpUser && smtpPass);
 
   const payload = {
     ok: true,
     smtpConfigured,
+    smtp: {
+      host: smtpHost || null,
+      port: smtpPort,
+      secure: smtpSecure,
+      hasCustomFrom: Boolean(smtpFrom),
+      fromHasPlaceholder: smtpFrom.includes('your-email@'),
+      hasContactToEmail: Boolean(cleanEnv(process.env.CONTACT_TO_EMAIL)),
+    },
     timestamp: new Date().toISOString(),
   };
 
