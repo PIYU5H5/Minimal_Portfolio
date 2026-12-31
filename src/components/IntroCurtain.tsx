@@ -95,7 +95,7 @@ export function IntroCurtain({ visible, onEnter, onExited }: IntroCurtainProps) 
       {visible && (
         <motion.div
           role="dialog"
-          aria-modal="true"
+          aria-modal={phase !== 'exiting' ? 'true' : undefined}
           aria-label="Welcome to Piyush Jadhav's portfolio"
           initial={{ y: 0, opacity: 1 }}
           exit={{ y: '-100%', opacity: 0.96 }}

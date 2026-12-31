@@ -95,9 +95,12 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
       }
     };
 
-    const getActiveModal = () => {
+    const getActiveModal = (): Element | null => {
       const openDialogs = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
-      return openDialogs.length > 0 ? openDialogs[openDialogs.length - 1] : null;
+      if (openDialogs.length > 0) return openDialogs[openDialogs.length - 1];
+      const ariaModals = document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]');
+      if (ariaModals.length > 0) return ariaModals[ariaModals.length - 1];
+      return null;
     };
 
     const findNearTarget = (px: number, py: number, rawTarget: EventTarget | null): HTMLElement | null => {
@@ -134,6 +137,11 @@ function MagneticCursorInner({ isDark = false }: { isDark?: boolean }) {
         const dy = Math.max(rect.top - py, 0, py - rect.bottom);
         const dist = Math.hypot(dx, dy);
         if (dist <= bestDist) {
+          // Skip buttons occluded by overlays/curtains/sticky headers
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          if (!hit || !el.contains(hit)) {
+            continue;
+          }
           bestDist = dist;
           closest = el;
         }
