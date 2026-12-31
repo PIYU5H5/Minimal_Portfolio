@@ -306,13 +306,53 @@ html.lenis body {
   }
 }
 
+/* Hide scrollbar on compact mobile dock rail while keeping swipe scroll */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Custom smooth magnetic cursor (fine-pointer desktops only) */
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor body,
+  html.has-custom-cursor a,
+  html.has-custom-cursor button,
+  html.has-custom-cursor [role='tab'],
+  html.has-custom-cursor [role='button'] {
+    cursor: none !important;
+  }
+
+  /* Keep natural text editing I-beam inside form inputs */
+  html.has-custom-cursor input:not([type='range']):not([type='button']):not([type='submit']),
+  html.has-custom-cursor textarea,
+  html.has-custom-cursor select {
+    cursor: text !important;
+  }
+}
+
+/* Subtle highlight shift on the button while the magnetic dot rests inside it */
+[data-cursor-magnet='true'] {
+  filter: brightness(1.06);
+  transition:
+    filter 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease !important;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) [data-cursor-magnet='true'] {
+  filter: brightness(0.96);
+}
+
 /* Native <dialog> modal scroll containment (no body overflow-hidden jump!) */
 dialog.studio-dialog {
   margin: auto;
   padding: 0;
   border: none;
   background: transparent;
-  max-width: min(94vw, var(--dialog-max-w, 42rem));
+  max-width: min(calc(100vw - 1.25rem), var(--dialog-max-w, 42rem));
   width: 100%;
   max-height: 90dvh;
   overflow: visible;

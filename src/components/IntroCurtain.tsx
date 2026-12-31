@@ -109,7 +109,7 @@ export function IntroCurtain({ visible, onEnter, onExited }: IntroCurtainProps) 
             transition={{ duration: 0.75, ease: EASE_SILK }}
             className="flex flex-col items-center gap-7"
           >
-            <p className="font-sans text-[clamp(2.8rem,9vw,6.2rem)] font-medium tracking-[0.26em] text-[var(--ink)] pl-[0.26em] leading-none">
+            <p className="font-sans text-[clamp(2.25rem,11vw,6.2rem)] font-medium tracking-[0.22em] sm:tracking-[0.26em] text-[var(--ink)] pl-[0.22em] sm:pl-[0.26em] leading-none">
               PIYUSH
             </p>
 

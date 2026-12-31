@@ -779,7 +779,7 @@ function InteractiveKoiPondInner({ isDark = false }: { isDark?: boolean }) {
     <div className="surface-calm rounded-[30px] border p-4 sm:p-5 backdrop-blur-md">
       <div
         ref={containerRef}
-        className="relative w-full h-[300px] sm:h-[360px] rounded-[22px] overflow-hidden border border-[var(--border)] shadow-[inset_0_2px_22px_rgba(18,22,22,0.22)]"
+        className="relative w-full h-[240px] sm:h-[320px] lg:h-[370px] rounded-[20px] sm:rounded-[22px] overflow-hidden border border-[var(--border)] shadow-[inset_0_2px_22px_rgba(18,22,22,0.22)]"
       >
         <canvas
           ref={canvasRef}
@@ -801,14 +801,14 @@ function InteractiveKoiPondInner({ isDark = false }: { isDark?: boolean }) {
           <button
             type="button"
             onClick={handleDropLeaf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--sand)] hover:bg-[var(--sand-hover)] text-xs font-medium text-[var(--ink)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-full bg-[var(--sand)] hover:bg-[var(--sand-hover)] text-xs font-medium text-[var(--ink)] transition-colors cursor-pointer"
           >
             <Leaf className="w-3.5 h-3.5 text-[var(--clay)]" aria-hidden="true" /> Drop leaf
           </button>
           <button
             type="button"
             onClick={handleFeed}
-            className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer"
+            className="btn-primary inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> Feed koi
           </button>

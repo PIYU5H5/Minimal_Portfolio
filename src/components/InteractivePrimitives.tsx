@@ -55,7 +55,7 @@ export const RotatingText = memo(function RotatingText({
       whileTap={{ scale: 0.97 }}
       animate={{ backgroundColor: facet.softBg, color: facet.color }}
       transition={SPRINGS.bouncy}
-      className="relative inline-grid place-items-center overflow-hidden rounded-2xl px-3.5 py-0.5 align-baseline cursor-pointer font-serif italic font-normal whitespace-nowrap"
+      className="relative inline-grid place-items-center max-w-full overflow-hidden rounded-2xl px-2.5 sm:px-3.5 py-0.5 align-baseline cursor-pointer font-serif italic font-normal whitespace-nowrap text-[0.94em] sm:text-[1em]"
     >
       {/* Invisible sizer stack locks width & height to the largest facet label so the headline never reflows */}
       {facets.map((item) => (
@@ -218,42 +218,56 @@ export const CountUp = memo(function CountUp({
 export const BounceCards = memo(function BounceCards({ cards }: { cards: SketchbookCard[] }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [isCompact, setIsCompact] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsCompact(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   return (
-    <div className="surface-calm rounded-[28px] border p-5 sm:p-6 flex flex-col justify-between h-full">
-      <div className="flex items-center justify-between mb-3">
+    <div className="surface-calm rounded-[28px] border p-5 sm:p-6 flex flex-col justify-between h-full overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--muted)]">
           Bounce Sketchbook
         </span>
-        <span className="text-[11px] text-[var(--muted)]">Click any card to bring forward</span>
+        <span className="text-[11px] text-[var(--muted)]">Tap any card</span>
       </div>
 
-      <div className="relative h-60 sm:h-64 flex items-center justify-center">
+      <div className="relative h-56 sm:h-64 flex items-center justify-center">
         {cards.map((card, idx) => {
           const isFront = idx === activeIdx;
           const offset = idx - activeIdx;
-          const spread = hoveredIdx !== null ? (idx - hoveredIdx) * 14 : 0;
-          const xPos = offset * 28 + spread;
-          const rotateDeg = offset * 6.5;
+          const step = isCompact ? 12 : 28;
+          const spread = hoveredIdx !== null && !isCompact ? (idx - hoveredIdx) * 14 : 0;
+          const xPos = offset * step + spread;
+          const rotateDeg = offset * (isCompact ? 4.2 : 6.5);
 
           return (
             <motion.button
               key={card.id}
               type="button"
               onClick={() => setActiveIdx(idx)}
-              onMouseEnter={() => setHoveredIdx(idx)}
+              onMouseEnter={() => {
+                if (!isCompact) setHoveredIdx(idx);
+              }}
               onMouseLeave={() => setHoveredIdx(null)}
               aria-pressed={isFront}
               animate={{
                 x: xPos,
-                y: isFront ? -6 : Math.abs(offset) * 8,
+                y: isFront ? -6 : Math.abs(offset) * 7,
                 rotate: isFront ? 0 : rotateDeg,
                 scale: isFront ? 1 : 0.93 - Math.abs(offset) * 0.03,
                 zIndex: isFront ? 30 : 20 - Math.abs(offset),
               }}
-              whileHover={{ y: isFront ? -10 : -4 }}
+              whileHover={isCompact ? undefined : { y: isFront ? -10 : -4 }}
               transition={SPRINGS.bouncy}
-              className="absolute w-56 sm:w-64 p-5 rounded-2xl bg-[var(--bg)] border border-[var(--border-strong)] shadow-[0_14px_30px_rgba(12,10,8,0.16)] text-left cursor-pointer"
+              className="absolute w-[min(14.5rem,70vw)] sm:w-64 p-4 sm:p-5 rounded-2xl bg-[var(--bg)] border border-[var(--border-strong)] shadow-[0_14px_30px_rgba(12,10,8,0.16)] text-left cursor-pointer"
             >
               <span
                 style={{ color: card.accent }}

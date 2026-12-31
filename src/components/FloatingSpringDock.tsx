@@ -37,7 +37,7 @@ function DockItem({
       onClick={() => onSelect(chapter.id)}
       aria-current={active ? 'location' : undefined}
       style={{ scale }}
-      className={`relative px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
+      className={`relative px-2 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
         active ? 'text-[var(--btn-ink)]' : 'text-[var(--muted)] hover:text-[var(--ink)]'
       }`}
     >
@@ -77,14 +77,14 @@ function FloatingSpringDockInner({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 28, opacity: 0 }}
           transition={{ duration: 0.45, ease: EASE_SILK }}
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[65] max-w-[95vw]"
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[65] max-w-[calc(100vw-1rem)]"
         >
           <div
             onPointerMove={(e) => {
               if (e.pointerType === 'mouse') mouseX.set(e.clientX);
             }}
             onPointerLeave={() => mouseX.set(Infinity)}
-            className="surface-calm flex items-center gap-0.5 sm:gap-1 px-2 py-1.5 rounded-full backdrop-blur-xl border"
+            className="surface-calm flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-1.5 rounded-full backdrop-blur-xl border overflow-x-auto no-scrollbar"
           >
             {chapters.map((ch) => (
               <DockItem

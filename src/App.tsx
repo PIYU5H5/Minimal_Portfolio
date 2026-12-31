@@ -18,6 +18,7 @@ import { AutumnLeaves } from './components/AutumnLeaves';
 import { ContactModal } from './components/ContactModal';
 import { FloatingSpringDock } from './components/FloatingSpringDock';
 import { IntroCurtain } from './components/IntroCurtain';
+import { MagneticCursor } from './components/MagneticCursor';
 import {
   BounceCards,
   CountUp,
@@ -183,7 +184,7 @@ export default function App() {
   const showFloatingDock = siteRevealed && activeChapterId !== 'cover';
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] selection:bg-[#E4AE6B]/28 relative pb-28 transition-colors duration-500">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] selection:bg-[#E4AE6B]/28 relative pb-[calc(6.5rem+env(safe-area-inset-bottom))] transition-colors duration-500">
       {/* Subtle analog rice-paper / warm-felt grain */}
       <div aria-hidden="true" className="paper-grain" />
 
@@ -192,6 +193,9 @@ export default function App() {
 
       {/* Organic drifting autumn leaves */}
       <AutumnLeaves enabled={leavesEnabled && siteRevealed} isDark={isDark} />
+
+      {/* Smooth magnetic dot cursor that flows into nearby buttons */}
+      <MagneticCursor isDark={isDark} />
 
       <a href="#main-content" className="skip-link visually-hidden">
         Skip to main content
@@ -229,16 +233,16 @@ export default function App() {
         initial={{ opacity: 0, y: -12 }}
         animate={siteRevealed ? { opacity: 1, y: 0 } : { opacity: 0, y: -12 }}
         transition={{ duration: 0.7, delay: 0.18, ease: EASE_SILK }}
-        className="fixed top-5 left-1/2 -translate-x-1/2 z-[60] w-[92%] max-w-5xl"
+        className="fixed top-[max(0.85rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] sm:w-[92%] max-w-5xl"
       >
         <nav
           aria-label="Primary"
-          className="surface-calm flex items-center justify-between px-4 sm:px-5 py-2.5 rounded-full backdrop-blur-xl border"
+          className="surface-calm flex items-center justify-between gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-full backdrop-blur-xl border"
         >
           <button
             type="button"
             onClick={() => scrollToSection('cover')}
-            className="font-semibold text-sm tracking-tight text-[var(--ink)] cursor-pointer pl-1"
+            className="font-semibold text-sm tracking-tight text-[var(--ink)] cursor-pointer pl-1 whitespace-nowrap shrink-0"
           >
             Piyush Jadhav
           </button>
@@ -267,7 +271,7 @@ export default function App() {
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to sunlit day mode' : 'Switch to evening dusk mode'}
               title={isDark ? 'Day mode' : 'Dusk mode'}
-              className="w-8 h-8 rounded-full bg-[var(--sand)] hover:bg-[var(--sand-hover)] border border-[var(--border)] flex items-center justify-center text-[var(--ink)] transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-full bg-[var(--sand)] hover:bg-[var(--sand-hover)] border border-[var(--border)] flex items-center justify-center text-[var(--ink)] transition-colors cursor-pointer shrink-0"
             >
               <AnimatePresence mode="wait" initial={false}>
                 {isDark ? (
@@ -313,16 +317,16 @@ export default function App() {
         {/* HERO — Calm, Centered, Generous Whitespace */}
         <section
           id="cover"
-          className="relative z-10 max-w-4xl mx-auto px-5 sm:px-8 min-h-[100dvh] flex flex-col justify-center pt-28 pb-16 text-center"
+          className="relative z-10 max-w-4xl mx-auto px-4 sm:px-8 min-h-[100svh] flex flex-col justify-center pt-24 sm:pt-28 pb-12 sm:pb-16 text-center"
         >
-          <div className="space-y-7">
+          <div className="space-y-6 sm:space-y-7">
             <motion.p
               initial={{ opacity: 0, y: 12 }}
               animate={siteRevealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
               transition={{ duration: 0.65, delay: 0.22, ease: EASE_SILK }}
-              className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]"
+              className="inline-flex items-center gap-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)] status-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)] status-pulse shrink-0" />
               Pune, India · Available for select projects
             </motion.p>
 
@@ -330,7 +334,7 @@ export default function App() {
               initial={{ opacity: 0, y: 18 }}
               animate={siteRevealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
               transition={{ duration: 0.8, delay: 0.3, ease: EASE_SILK }}
-              className="text-4xl sm:text-6xl lg:text-[64px] font-medium tracking-tight leading-[1.12] text-[var(--ink)]"
+              className="text-[clamp(1.95rem,7.2vw,4rem)] font-medium tracking-tight leading-[1.14] text-[var(--ink)]"
             >
               Hi, I&apos;m Piyush — a{' '}
               <RotatingText
@@ -420,7 +424,7 @@ export default function App() {
             initial={{ opacity: 0, y: 16 }}
             animate={siteRevealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
             transition={{ duration: 0.75, delay: 0.58, ease: EASE_SILK }}
-            className="mt-20 pt-8 border-t border-[var(--border)] grid grid-cols-2 md:grid-cols-4 gap-8"
+            className="mt-14 sm:mt-20 pt-8 border-t border-[var(--border)] grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8"
           >
             {TRUST_STATS.map((stat) => (
               <div key={stat.label}>
@@ -436,7 +440,7 @@ export default function App() {
         {/* SELECTED WORK */}
         <section
           id="work"
-          className="cv-auto relative z-10 max-w-5xl mx-auto px-5 sm:px-8 py-24 border-t border-[var(--border)]"
+          className="cv-auto relative z-10 max-w-5xl mx-auto px-4 sm:px-8 py-16 sm:py-24 border-t border-[var(--border)]"
         >
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -541,7 +545,7 @@ export default function App() {
         {/* SERVICES + SINGLE CLEAN INTERACTIVE LAB */}
         <section
           id="craft"
-          className="cv-auto relative z-10 max-w-5xl mx-auto px-5 sm:px-8 py-24 border-t border-[var(--border)]"
+          className="cv-auto relative z-10 max-w-5xl mx-auto px-4 sm:px-8 py-16 sm:py-24 border-t border-[var(--border)]"
         >
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -661,10 +665,10 @@ export default function App() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.3, ease: EASE_SILK }}
-                  className="relative h-56 rounded-2xl overflow-hidden border border-[var(--border)] select-none"
+                  className="relative min-h-[15.5rem] sm:h-56 rounded-2xl overflow-hidden border border-[var(--border)] select-none"
                 >
-                  <div className="absolute inset-0 bg-[var(--bg)] p-6 flex flex-col justify-between">
-                    <div className="flex items-center justify-between">
+                  <div className="absolute inset-0 bg-[var(--bg)] p-4 sm:p-6 flex flex-col justify-between gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <span className="text-xs font-semibold text-[var(--sage)]">
                         After · Calm &amp; Automated
                       </span>
@@ -672,12 +676,12 @@ export default function App() {
                         40+ hrs/wk saved
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="surface-solid p-3.5 rounded-xl border text-xs flex items-center justify-between">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                      <div className="surface-solid p-3 sm:p-3.5 rounded-xl border text-xs flex items-center justify-between">
                         <span className="font-medium text-[var(--ink)]">Brand website</span>
                         <span className="text-[var(--sage)]">Instant ✓</span>
                       </div>
-                      <div className="surface-solid p-3.5 rounded-xl border text-xs flex items-center justify-between">
+                      <div className="surface-solid p-3 sm:p-3.5 rounded-xl border text-xs flex items-center justify-between">
                         <span className="font-medium text-[var(--ink)]">Leads &amp; follow-ups</span>
                         <span className="text-[var(--sage)]">Auto-synced ✓</span>
                       </div>
@@ -686,19 +690,19 @@ export default function App() {
 
                   <div
                     style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
-                    className="absolute inset-0 bg-[var(--sand)] p-6 flex flex-col justify-between"
+                    className="absolute inset-0 bg-[var(--sand)] p-4 sm:p-6 flex flex-col justify-between gap-3"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <span className="text-xs font-semibold text-[var(--clay)]">
                         Before · Cluttered &amp; Manual
                       </span>
                       <span className="font-mono text-[11px] text-[var(--clay)]">4.8s load</span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="p-3.5 rounded-xl bg-[var(--surface)]/80 border border-dashed border-[var(--clay)]/40 text-xs text-[var(--muted)]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                      <div className="p-3 sm:p-3.5 rounded-xl bg-[var(--surface)]/80 border border-dashed border-[var(--clay)]/40 text-xs text-[var(--muted)]">
                         Messy spreadsheets &amp; slow template
                       </div>
-                      <div className="p-3.5 rounded-xl bg-[var(--surface)]/80 border border-dashed border-[var(--clay)]/40 text-xs text-[var(--muted)]">
+                      <div className="p-3 sm:p-3.5 rounded-xl bg-[var(--surface)]/80 border border-dashed border-[var(--clay)]/40 text-xs text-[var(--muted)]">
                         Manual replies every evening
                       </div>
                     </div>
@@ -787,7 +791,7 @@ export default function App() {
         {/* PLAYGROUND & QUIET POND */}
         <section
           id="playground"
-          className="cv-auto relative z-10 max-w-5xl mx-auto px-5 sm:px-8 py-24 border-t border-[var(--border)]"
+          className="cv-auto relative z-10 max-w-5xl mx-auto px-4 sm:px-8 py-16 sm:py-24 border-t border-[var(--border)]"
         >
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -820,8 +824,8 @@ export default function App() {
             </Suspense>
           </div>
 
-          <div className="surface-calm backdrop-blur-md rounded-[28px] border p-8 sm:p-10 mb-6 text-center">
-            <div className="flex items-center justify-center gap-3 sm:gap-8 select-none">
+          <div className="surface-calm backdrop-blur-md rounded-[28px] border p-5 sm:p-10 mb-6 text-center">
+            <div className="flex items-center justify-center gap-1.5 sm:gap-6 md:gap-8 select-none">
               {PLAYGROUND_LETTERS.map((item, idx) => {
                 const isActive = activeLetterIdx === idx;
                 return (
@@ -839,7 +843,7 @@ export default function App() {
                       color: isActive ? item.color : isDark ? '#EDE6DA' : '#26231F',
                     }}
                     transition={SPRINGS.bouncy}
-                    className="font-serif text-5xl sm:text-7xl md:text-8xl cursor-pointer rounded-xl px-1"
+                    className="font-serif text-[clamp(2.35rem,11vw,5.75rem)] leading-none cursor-pointer rounded-xl px-0.5 sm:px-1"
                   >
                     {item.char}
                   </motion.button>
@@ -900,7 +904,7 @@ export default function App() {
         {/* JOURNEY & HONORS */}
         <section
           id="journey"
-          className="cv-auto relative z-10 max-w-5xl mx-auto px-5 sm:px-8 py-24 border-t border-[var(--border)]"
+          className="cv-auto relative z-10 max-w-5xl mx-auto px-4 sm:px-8 py-16 sm:py-24 border-t border-[var(--border)]"
         >
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -980,7 +984,7 @@ export default function App() {
         {/* CONTACT */}
         <section
           id="contact"
-          className="cv-auto relative z-10 max-w-3xl mx-auto px-5 sm:px-8 py-28 border-t border-[var(--border)] text-center"
+          className="cv-auto relative z-10 max-w-3xl mx-auto px-4 sm:px-8 py-20 sm:py-28 border-t border-[var(--border)] text-center"
         >
           <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)] mb-4">
             Say Hi
@@ -1007,11 +1011,11 @@ export default function App() {
             <button
               type="button"
               onClick={handleCopyEmail}
-              className="surface-solid inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full border border-[var(--border-strong)] text-sm font-medium text-[var(--ink)] hover:border-[var(--amber)] transition-colors cursor-pointer"
+              className="surface-solid inline-flex items-center gap-2 sm:gap-2.5 max-w-full px-5 sm:px-6 py-3.5 rounded-full border border-[var(--border-strong)] text-xs sm:text-sm font-medium text-[var(--ink)] hover:border-[var(--amber)] transition-colors cursor-pointer"
             >
-              <Mail className="w-4 h-4 text-[var(--muted)]" aria-hidden="true" />
-              <span>{OWNER_EMAIL}</span>
-              <Copy className="w-3.5 h-3.5 text-[var(--muted)]" aria-hidden="true" />
+              <Mail className="w-4 h-4 text-[var(--muted)] shrink-0" aria-hidden="true" />
+              <span className="truncate">{OWNER_EMAIL}</span>
+              <Copy className="w-3.5 h-3.5 text-[var(--muted)] shrink-0" aria-hidden="true" />
             </button>
           </div>
         </section>
